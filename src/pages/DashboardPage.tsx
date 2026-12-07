@@ -8,6 +8,18 @@ import { seedRajasthanDemoTrip } from '../utils/seedDemoTrip'
 
 type TripRow = Trip
 
+const tripAccents = [
+  'bg-gradient-to-r from-teal-500 to-emerald-400',
+  'bg-gradient-to-r from-indigo-500 to-sky-400',
+  'bg-gradient-to-r from-amber-400 to-orange-400',
+  'bg-gradient-to-r from-rose-400 to-pink-400',
+]
+
+const tripAccentFor = (tripId: string, index: number) => {
+  const hash = [...tripId].reduce((total, character) => ((total * 31) + character.charCodeAt(0)) >>> 0, 0)
+  return tripAccents[(hash + index) % tripAccents.length]
+}
+
 export default function DashboardPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
@@ -93,8 +105,8 @@ export default function DashboardPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50">
-      <nav className="border-b border-slate-200 bg-white">
+    <main className="min-h-screen">
+      <nav className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
           <button onClick={() => navigate('/')} className="flex items-center gap-2 font-bold text-slate-900"><span className="grid h-9 w-9 place-items-center rounded-xl bg-teal-600 text-white"><MapPinned size={20} /></span>TripSplit</button>
           <div className="flex items-center gap-2 sm:gap-3"><span className="hidden text-sm font-medium text-slate-600 sm:inline">{displayName}</span><button onClick={signOut} className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"><LogOut size={16} /><span className="hidden sm:inline">Sign Out</span></button></div>
@@ -121,12 +133,13 @@ export default function DashboardPage() {
         </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {trips.map(trip => {
+            {trips.map((trip, index) => {
               const status = statusOf(trip)
               const isAdmin = trip.created_by === user?.id || adminTripIds.has(trip.id)
-              return <article key={trip.id} className="relative rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-lg">
+              return <article key={trip.id} className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300/80 hover:shadow-md">
+                <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 top-0 h-1.5 ${tripAccentFor(trip.id, index)}`} />
                 {isAdmin && <button type="button" title="Delete trip" aria-label="Delete trip" onClick={event => { event.stopPropagation(); event.preventDefault(); setConfirmDeleteTrip(trip) }} className="absolute right-3 top-3 z-10 grid h-8 w-8 place-items-center rounded-full text-red-500 hover:bg-red-50 hover:text-red-700"><Trash2 size={16} /></button>}
-                <button type="button" onClick={() => navigate(`/trip/${trip.id}`)} className="group w-full pr-8 text-left">
+                <button type="button" onClick={() => navigate(`/trip/${trip.id}`)} className="group w-full p-5 pr-8 text-left">
                   <div className="flex items-start justify-between gap-3"><h2 className="text-lg font-bold">{trip.name}</h2><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${status === 'Active' || status === 'Ongoing' ? 'bg-emerald-50 text-emerald-700' : status === 'Upcoming' ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-600'}`}>{status}</span></div>
                   <p className="mt-3 flex items-center gap-2 text-sm text-slate-600"><MapPinned size={16} />{trip.origin || 'Origin'} <ArrowRight size={14} /> {trip.destination || 'Destination'}</p>
                   <p className="mt-2 flex items-center gap-2 text-sm text-slate-500"><CalendarDays size={16} />{trip.start_date || 'Start'} — {trip.end_date || 'End'}</p>

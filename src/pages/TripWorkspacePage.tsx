@@ -8,6 +8,7 @@ import RouteTab from '../components/RouteTab'
 import ExpensesTab from '../components/ExpensesTab'
 import LiveBalancesBar from '../components/LiveBalancesBar'
 import SettlementTab from '../components/SettlementTab'
+import { resolveDestinationImage } from '../utils/destinationImage'
 import type { Trip, TripMember, Stop, Expense, ExpenseSplit } from '../types/database'
 
 export default function TripWorkspacePage() {
@@ -24,6 +25,8 @@ export default function TripWorkspacePage() {
   const [error, setError] = useState('')
   const [syncing, setSyncing] = useState(true)
   const [copied, setCopied] = useState('')
+  const [bannerUrl, setBannerUrl] = useState<string | null>(null)
+  const [bannerRetried, setBannerRetried] = useState(false)
 
   const load = async () => {
     setError('')
@@ -79,6 +82,20 @@ export default function TripWorkspacePage() {
     return () => { void supabase.removeChannel(channel) }
   }, [tripId])
 
+  useEffect(() => {
+    if (!trip) return
+
+    let cancelled = false
+    setBannerUrl(null)
+    setBannerRetried(false)
+
+    void resolveDestinationImage(trip.name, stops.map(stop => stop.name)).then(url => {
+      if (!cancelled) setBannerUrl(url)
+    })
+
+    return () => { cancelled = true }
+  }, [trip, stops])
+
   const copy = async (value: string, key: string) => {
     await navigator.clipboard.writeText(value)
     setCopied(key)
@@ -109,14 +126,62 @@ export default function TripWorkspacePage() {
 
   const inviteLink = `${window.location.origin}/join/${trip.invite_code}`
 
-  return <main className="min-h-screen bg-slate-50">
-    <header className="border-b border-slate-200 bg-white">
-      <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6"><div className="flex items-center gap-3"><button onClick={() => navigate('/')} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-slate-200"><ArrowLeft size={18} /></button><div className="min-w-0 flex-1"><div className="flex items-center gap-2"><h1 className="truncate text-xl font-bold sm:text-2xl">{trip.name}</h1><span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700">{status()}</span></div><div className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-slate-500"><Radio size={13} className={syncing ? 'text-emerald-500' : 'text-slate-400'} />{syncing ? 'Live Sync' : 'Reconnecting'}</div></div></div>
-        <div className="mt-4 flex gap-2"><button onClick={() => copy(inviteLink, 'link')} className="flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 text-xs font-bold sm:flex-none sm:px-4">{copied === 'link' ? <Check size={15} /> : <Copy size={15} />} Copy Invite Link</button><button onClick={() => copy(trip.invite_code, 'code')} className="flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 text-xs font-bold sm:flex-none sm:px-4">{copied === 'code' ? <Check size={15} /> : <Copy size={15} />} Copy Code</button></div>
+  return <main className="min-h-screen">
+    <header className="relative w-full min-h-[150px] md:min-h-[168px] overflow-hidden flex items-center bg-gradient-to-r from-slate-900 via-teal-900 to-slate-800">
+      {bannerUrl && <img
+        src={bannerUrl}
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 z-0 w-full h-full object-cover object-center pointer-events-none select-none opacity-100 transition-opacity duration-700"
+        onError={() => {
+          if (!bannerRetried && bannerUrl.includes('1280px-')) {
+            setBannerRetried(true)
+            setBannerUrl(bannerUrl.replace(/1280px-/g, '960px-'))
+          } else {
+            setBannerUrl(null)
+            setBannerRetried(false)
+          }
+        }}
+      />}
+      <div className="absolute inset-0 z-[5] bg-gradient-to-r from-slate-950/80 via-slate-900/45 to-slate-900/15 pointer-events-none" />
+      <div className="absolute inset-0 z-[5] bg-gradient-to-t from-black/50 via-transparent to-black/20 pointer-events-none" />
+
+      <div className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-start gap-3">
+            <button
+              onClick={() => navigate('/')}
+              aria-label="Back to dashboard"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/25 bg-white/15 text-white backdrop-blur-md transition hover:bg-white/25 focus-visible:outline-none"
+            ><ArrowLeft size={19} /></button>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="max-w-full truncate text-2xl font-bold text-white drop-shadow-sm sm:text-3xl">{trip.name}</h1>
+                <span className="shrink-0 rounded-full border border-emerald-300/35 bg-emerald-400/20 px-2.5 py-1 text-[10px] font-bold text-emerald-100 backdrop-blur-sm">{status()}</span>
+              </div>
+              <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-teal-300/30 bg-teal-400/20 px-2.5 py-1 text-xs font-semibold text-teal-100 backdrop-blur-sm">
+                <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
+                <Radio size={12} className={syncing ? 'text-teal-100' : 'text-slate-300'} />
+                {syncing ? 'Live Sync' : 'Reconnecting'}
+              </div>
+            </div>
+          </div>
+
+          <div className="ml-[52px] flex gap-2 sm:ml-0">
+            <button
+              onClick={() => copy(inviteLink, 'link')}
+              className="flex items-center gap-2 rounded-lg border border-white/30 bg-white/15 px-3.5 py-2 text-sm font-medium text-white shadow-sm backdrop-blur-md transition hover:border-white/50 hover:bg-white/25 focus-visible:outline-none"
+            >{copied === 'link' ? <Check size={15} /> : <Copy size={15} />} {copied === 'link' ? 'Copied!' : 'Copy Invite Link'}</button>
+            <button
+              onClick={() => copy(trip.invite_code, 'code')}
+              className="flex items-center gap-2 rounded-lg border border-white/30 bg-white/15 px-3.5 py-2 text-sm font-medium text-white shadow-sm backdrop-blur-md transition hover:border-white/50 hover:bg-white/25 focus-visible:outline-none"
+            >{copied === 'code' ? <Check size={15} /> : <Copy size={15} />} {copied === 'code' ? 'Copied!' : 'Copy Code'}</button>
+          </div>
+        </div>
       </div>
     </header>
 
-    <nav className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur"><div className="mx-auto flex max-w-6xl overflow-x-auto px-2 sm:px-6">{tabs.map(({ id, label, icon: Icon }) => <button key={id} onClick={() => setTab(id)} className={`flex min-w-[82px] flex-1 items-center justify-center gap-1.5 border-b-2 px-3 py-3 text-xs font-bold sm:text-sm ${tab === id ? 'border-teal-600 text-teal-700' : 'border-transparent text-slate-500'}`}><Icon size={16} />{label}</button>)}</div></nav>
+    <nav className="sticky top-0 z-20 border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-6xl overflow-x-auto px-2 sm:px-6">{tabs.map(({ id, label, icon: Icon }) => <button key={id} onClick={() => setTab(id)} className={`flex min-w-[82px] flex-1 items-center justify-center gap-1.5 border-b-2 px-3 py-3 text-xs font-bold sm:text-sm ${tab === id ? 'border-teal-600 text-teal-700' : 'border-transparent text-slate-500'}`}><Icon size={16} />{label}</button>)}</div></nav>
 
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
       {error && <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}

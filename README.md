@@ -67,6 +67,10 @@ Never commit `.env` or add service-role keys to this Vite project.
 npm run dev
 ```
 
+## Authentication / Deployment
+
+Email confirmation and SMTP-based password recovery are intentionally disabled in the live demo for frictionless testing and to stay within Supabase's free-tier email limits. These features can be enabled for production by connecting a custom SMTP provider in Supabase Auth.
+
 ## Vercel Deployment
 
 1. Import the GitHub repository in Vercel.
@@ -113,12 +117,24 @@ git status
 
 ### Desktop
 
-![TripSplit dashboard screenshot](./screenshots/screenshot-1.png)
+![TripSplit screenshot 1](./screenshots/screenshot-1.png)
 
-![TripSplit route planner screenshot](./screenshots/screenshot-2.png)
+![TripSplit screenshot 2](./screenshots/screenshot-2.png)
 
-![TripSplit expense manager screenshot](./screenshots/screenshot-3.png)
+![TripSplit screenshot 3](./screenshots/screenshot-3.png)
 
-![TripSplit members manager screenshot](./screenshots/screenshot-4.png)
+![TripSplit screenshot 4](./screenshots/screenshot-4.png)
 
-![TripSplit settlement summary screenshot](./screenshots/screenshot-5.png)
+![TripSplit screenshot 5](./screenshots/screenshot-5.png)
+
+![TripSplit screenshot 6](./screenshots/screenshot-6.png)
+
+![TripSplit screenshot 7](./screenshots/screenshot-7.png)
+
+![TripSplit screenshot 8](./screenshots/screenshot-8.png)
+
+![TripSplit screenshot 9](./screenshots/screenshot-9.png)
+
+![TripSplit screenshot 10](./screenshots/screenshot-10.png)
+
+

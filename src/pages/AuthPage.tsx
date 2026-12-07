@@ -46,8 +46,18 @@ export default function AuthPage() {
   }
 
   return (
-    <main className="min-h-screen grid place-items-center bg-slate-50 px-4 py-10">
-      <section className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/60 sm:p-8">
+    <main className="relative grid min-h-screen place-items-center overflow-hidden bg-[linear-gradient(135deg,#effdf9_0%,#eff6ff_52%,#fff7ed_100%)] px-4 py-10">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
+        <div className="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-teal-300/20 blur-3xl" />
+        <div className="absolute -right-28 top-10 h-72 w-72 rounded-full bg-sky-300/20 blur-3xl" />
+        <div className="absolute bottom-[-8rem] left-1/3 h-72 w-72 rounded-full bg-amber-300/15 blur-3xl" />
+        <svg className="absolute inset-0 h-full w-full text-slate-500/10" fill="none" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice">
+          <path d="M-80 620C150 430 290 700 510 520s320-230 610-120" stroke="currentColor" strokeWidth="2" strokeDasharray="10 14" />
+          <path d="M80 120c90 60 160 48 220-20" stroke="currentColor" strokeWidth="2" strokeDasharray="8 12" />
+          <g transform="translate(1050 170)"><path d="M0 0c38 0 68 30 68 68 0 52-68 112-68 112S-68 120-68 68C-68 30-38 0 0 0Z" fill="currentColor" /><circle cy="68" r="22" fill="#ffffff" fillOpacity="0.45" /></g>
+        </svg>
+      </div>
+      <section className="relative z-10 w-full max-w-md rounded-2xl border border-slate-200/80 bg-white/95 p-6 shadow-xl shadow-slate-200/50 backdrop-blur-sm sm:p-8">
         <div className="mb-7 flex items-center gap-3">
           <div className="grid h-11 w-11 place-items-center rounded-2xl bg-teal-600 text-white"><MapPinned size={23} /></div>
           <div><h1 className="text-xl font-bold">TripSplit</h1><p className="text-sm text-slate-500">Plan trips. Split fairly.</p></div>
@@ -67,6 +77,10 @@ export default function AuthPage() {
           <label className="block text-sm font-semibold text-slate-700">Password<div className="mt-1.5 flex items-center gap-2 rounded-xl border border-slate-300 px-3 focus-within:border-teal-600"><Lock size={18} className="text-slate-400" /><input type="password" required minLength={6} className="h-11 w-full outline-none" value={password} onChange={event => setPassword(event.target.value)} placeholder="••••••••" /></div></label>
           <button disabled={submitting} className="h-12 w-full rounded-xl bg-teal-600 font-bold text-white hover:bg-teal-700 disabled:opacity-60">{submitting ? 'Please wait…' : tab === 'login' ? 'Log In' : 'Create Account'}</button>
         </form>
+
+        <div className="mt-5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs leading-relaxed text-slate-600">
+          Demo Mode: Email verification is disabled for instant access. Sign up with any email address (e.g., alex@example.com) and a 6+ character password—no inbox confirmation required.
+        </div>
       </section>
     </main>
   )
