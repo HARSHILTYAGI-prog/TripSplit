@@ -165,11 +165,29 @@ function ExpenseModal({ tripId, expense, currency, members, splits, isAdmin, onC
     if (!title.trim() || amountMinor <= 0 || selected.length === 0) { setError('Title, amount, and at least one member are required'); return }
     if (splitType === 'exact' && !exactValidation.valid) { setError(`Assign exactly ${formatCurrency(amountMinor, currency)}`); return }
 
+    const ownMember = members.find(member => member.user_id === user?.id && member.trip_id === tripId && member.left_at == null)
+    const resolvedPaidBy = paidBy || ownMember?.id
+    const payer = members.find(member => member.id === resolvedPaidBy && member.trip_id === tripId)
+
+    if (!payer) {
+      setError('Could not resolve your trip member row. Refresh and try again.')
+      return
+    }
+
+    const invalidSplitMember = selected.find(memberId => {
+      const member = members.find(item => item.id === memberId)
+      return !member || member.trip_id !== tripId
+    })
+    if (invalidSplitMember) {
+      setError('One of the selected split members does not belong to this trip.')
+      return
+    }
+
     setSaving(true)
     try {
       const payload = {
         trip_id: tripId,
-        paid_by_member_id: paidBy,
+        paid_by_member_id: payer.id,
         title: title.trim(),
         amount_minor: amountMinor,
         category,
@@ -197,7 +215,13 @@ function ExpenseModal({ tripId, expense, currency, members, splits, isAdmin, onC
       onSaved()
       onClose()
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Could not save expense')
+      const message = typeof caught === 'object' && caught !== null && 'message' in caught
+        ? String((caught as { message?: unknown }).message)
+        : caught instanceof Error
+          ? caught.message
+          : 'Could not save expense'
+      console.error('Supabase expense save failed:', caught)
+      setError(message)
     } finally {
       setSaving(false)
     }
