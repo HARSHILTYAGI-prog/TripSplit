@@ -244,18 +244,28 @@ create policy "Trip admins can remove members"
   to authenticated
   using (public.is_trip_admin(trip_id));
 
-create policy "Members can view stops"
+create policy "Trip members can view stops"
   on public.stops for select
   to authenticated
   using (public.is_trip_member(trip_id));
 
-create policy "Admins can manage stops"
-  on public.stops for all
+create policy "Trip members can insert stops"
+  on public.stops for insert
   to authenticated
-  using (public.is_trip_admin(trip_id))
-  with check (public.is_trip_admin(trip_id));
+  with check (public.is_trip_member(trip_id));
 
-create policy "Members can view expenses"
+create policy "Trip members can update stops"
+  on public.stops for update
+  to authenticated
+  using (public.is_trip_member(trip_id))
+  with check (public.is_trip_member(trip_id));
+
+create policy "Trip members can delete stops"
+  on public.stops for delete
+  to authenticated
+  using (public.is_trip_member(trip_id));
+
+create policy "Trip members can view expenses"
   on public.expenses for select
   to authenticated
   using (public.is_trip_member(trip_id));

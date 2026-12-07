@@ -28,6 +28,7 @@ grant execute on function public.is_trip_member(uuid) to authenticated;
 
 alter table public.expenses enable row level security;
 alter table public.expense_splits enable row level security;
+alter table public.stops enable row level security;
 
 -- Expenses: remove old policies before recreating them.
 drop policy if exists "Members can view expenses" on public.expenses;
@@ -143,5 +144,34 @@ create policy "Trip members can delete expense splits"
         and public.is_trip_member(e.trip_id)
     )
   );
+
+-- Stops: replace admin-only management with member collaboration policies.
+drop policy if exists "Members can view stops" on public.stops;
+drop policy if exists "Admins can manage stops" on public.stops;
+drop policy if exists "Trip members can view stops" on public.stops;
+drop policy if exists "Trip members can insert stops" on public.stops;
+drop policy if exists "Trip members can update stops" on public.stops;
+drop policy if exists "Trip members can delete stops" on public.stops;
+
+create policy "Trip members can view stops"
+  on public.stops for select
+  to authenticated
+  using (public.is_trip_member(trip_id));
+
+create policy "Trip members can insert stops"
+  on public.stops for insert
+  to authenticated
+  with check (public.is_trip_member(trip_id));
+
+create policy "Trip members can update stops"
+  on public.stops for update
+  to authenticated
+  using (public.is_trip_member(trip_id))
+  with check (public.is_trip_member(trip_id));
+
+create policy "Trip members can delete stops"
+  on public.stops for delete
+  to authenticated
+  using (public.is_trip_member(trip_id));
 
 notify pgrst, 'reload schema';

@@ -35,6 +35,13 @@ export default function RouteTab({ tripId, stops, readOnly = false, onChanged }:
   const [saving, setSaving] = useState(false)
   const [routeView, setRouteView] = useState<'list' | 'map'>('list')
 
+  const getErrorMessage = (caught: unknown, fallback: string) => {
+    if (typeof caught === 'object' && caught !== null && 'message' in caught) {
+      return String((caught as { message?: unknown }).message)
+    }
+    return caught instanceof Error ? caught.message : fallback
+  }
+
   const saveStop = async (values: Partial<Stop>) => {
     setSaving(true)
     setError('')
@@ -50,7 +57,7 @@ export default function RouteTab({ tripId, stops, readOnly = false, onChanged }:
       setEditing(null)
       onChanged()
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Could not update stop')
+      setError(getErrorMessage(caught, 'Could not update stop'))
     } finally {
       setSaving(false)
     }
@@ -59,18 +66,21 @@ export default function RouteTab({ tripId, stops, readOnly = false, onChanged }:
   const insertStop = async (position: number) => {
     setSaving(true)
     setError('')
-    const { data, error: insertError } = await supabase.from('stops').insert({
-      trip_id: tripId,
-      name: 'New Stop',
-      position,
-      travel_mode_from_prev: position === sorted[0]?.position ? null : 'car',
-    }).select('*').single()
-    if (insertError) setError(insertError.message)
-    else {
+    try {
+      const { data, error: insertError } = await supabase.from('stops').insert({
+        trip_id: tripId,
+        name: 'New Stop',
+        position,
+        travel_mode_from_prev: position === sorted[0]?.position ? null : 'car',
+      }).select('*').single()
+      if (insertError) throw insertError
       onChanged()
       setEditing(data as Stop)
+    } catch (caught) {
+      setError(getErrorMessage(caught, 'Could not insert stop'))
+    } finally {
+      setSaving(false)
     }
-    setSaving(false)
   }
 
   const deleteStop = async (stop: Stop) => {
@@ -79,7 +89,7 @@ export default function RouteTab({ tripId, stops, readOnly = false, onChanged }:
     setSaving(true)
     setError('')
     const { error: deleteError } = await supabase.from('stops').delete().eq('id', stop.id)
-    if (deleteError) setError(deleteError.message)
+    if (deleteError) setError(getErrorMessage(deleteError, 'Could not delete stop'))
     else onChanged()
     setSaving(false)
   }
@@ -88,7 +98,7 @@ export default function RouteTab({ tripId, stops, readOnly = false, onChanged }:
     setSaving(true)
     setError('')
     const { error: updateError } = await supabase.from('stops').update({ travel_mode_from_prev: mode }).eq('id', destination.id)
-    if (updateError) setError(updateError.message)
+    if (updateError) setError(getErrorMessage(updateError, 'Could not update travel mode'))
     else { setSelectorFor(null); onChanged() }
     setSaving(false)
   }
@@ -112,21 +122,32 @@ export default function RouteTab({ tripId, stops, readOnly = false, onChanged }:
     setSaving(true)
     setError('')
 
-    const { error: updateError } = await supabase.from('stops').update({ position }).eq('id', stop.id)
-    if (updateError) { setError(updateError.message); setSaving(false); return }
+    try {
+      const { error: updateError } = await supabase.from('stops').update({ position }).eq('id', stop.id)
+      if (updateError) throw updateError
 
-    if (newIndex === 0) {
-      await supabase.from('stops').update({ travel_mode_from_prev: null }).eq('id', stop.id)
-      const oldFirst = sorted[0]
-      if (oldFirst.id !== stop.id) await supabase.from('stops').update({ travel_mode_from_prev: 'car' }).eq('id', oldFirst.id)
-    } else if (index === 0) {
-      await supabase.from('stops').update({ travel_mode_from_prev: 'car' }).eq('id', stop.id)
-      const newFirst = sorted[1]
-      await supabase.from('stops').update({ travel_mode_from_prev: null }).eq('id', newFirst.id)
+      if (newIndex === 0) {
+        const { error: firstModeError } = await supabase.from('stops').update({ travel_mode_from_prev: null }).eq('id', stop.id)
+        if (firstModeError) throw firstModeError
+        const oldFirst = sorted[0]
+        if (oldFirst.id !== stop.id) {
+          const { error: oldFirstError } = await supabase.from('stops').update({ travel_mode_from_prev: 'car' }).eq('id', oldFirst.id)
+          if (oldFirstError) throw oldFirstError
+        }
+      } else if (index === 0) {
+        const { error: stopModeError } = await supabase.from('stops').update({ travel_mode_from_prev: 'car' }).eq('id', stop.id)
+        if (stopModeError) throw stopModeError
+        const newFirst = sorted[1]
+        const { error: newFirstError } = await supabase.from('stops').update({ travel_mode_from_prev: null }).eq('id', newFirst.id)
+        if (newFirstError) throw newFirstError
+      }
+
+      onChanged()
+    } catch (caught) {
+      setError(getErrorMessage(caught, 'Could not move stop'))
+    } finally {
+      setSaving(false)
     }
-
-    onChanged()
-    setSaving(false)
   }
 
   const renderInsert = (position: number, label: string) => (
