@@ -113,8 +113,12 @@ git status
 
 ### Desktop
 
-<!-- Add dashboard and settlement screenshots here -->
+![TripSplit dashboard screenshot](./screenshots/screenshot-1.png)
 
-### Mobile (375px)
+![TripSplit route planner screenshot](./screenshots/screenshot-2.png)
 
-<!-- Add auth, route map, expense, and members screenshots here -->
+![TripSplit expense manager screenshot](./screenshots/screenshot-3.png)
+
+![TripSplit members manager screenshot](./screenshots/screenshot-4.png)
+
+![TripSplit settlement summary screenshot](./screenshots/screenshot-5.png)
