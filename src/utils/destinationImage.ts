@@ -1,3 +1,5 @@
+import { isSafeHttpUrl } from './validation'
+
 const CACHE_PREFIX = 'tripsplit_banner_v2_'
 
 const DESTINATION_MAP: Record<string, string> = {
@@ -23,7 +25,7 @@ const DESTINATION_MAP: Record<string, string> = {
 
 export function cleanDestinationTitle(title: string): string {
   const genericWords = [
-    'trip', 'tour', 'vacation', 'getaway', 'holiday', 'roadtrip', 'road trip',
+    'road trip', 'roadtrip', 'trip', 'tour', 'vacation', 'getaway', 'holiday',
     '2025', '2026', '2027', '2024', '2023', 'adventure', 'exploration', 'expedition',
   ]
 
@@ -56,7 +58,7 @@ function writeCache(key: string, value: string): void {
 }
 
 export function isValidPhotoUrl(url: unknown): url is string {
-  if (typeof url !== 'string' || !url.trim()) return false
+  if (!isSafeHttpUrl(url)) return false
   const lower = url.toLowerCase()
   return !lower.endsWith('.svg') &&
     !lower.includes('map') &&
@@ -65,6 +67,11 @@ export function isValidPhotoUrl(url: unknown): url is string {
     !lower.includes('emblem') &&
     !lower.includes('seal') &&
     !lower.includes('coat_of_arms')
+}
+
+export function getFallbackImageUrl(url: string): string | null {
+  if (!url.includes('1280px-')) return null
+  return url.replace(/1280px-/g, '960px-')
 }
 
 function mapDestination(destination: string): string {

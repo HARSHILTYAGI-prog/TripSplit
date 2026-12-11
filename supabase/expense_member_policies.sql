@@ -47,26 +47,26 @@ create policy "Trip members can insert expenses"
   on public.expenses for insert
   to authenticated
   with check (
-    public.is_trip_member(trip_id)
+    public.is_trip_member(expenses.trip_id)
     and exists (
       select 1
       from public.trip_members tm
-      where tm.id = paid_by_member_id
-        and tm.trip_id = trip_id
+      where tm.id = expenses.paid_by_member_id
+        and tm.trip_id = expenses.trip_id
     )
   );
 
 create policy "Trip members can update expenses"
   on public.expenses for update
   to authenticated
-  using (public.is_trip_member(trip_id))
+  using (public.is_trip_member(expenses.trip_id))
   with check (
-    public.is_trip_member(trip_id)
+    public.is_trip_member(expenses.trip_id)
     and exists (
       select 1
       from public.trip_members tm
-      where tm.id = paid_by_member_id
-        and tm.trip_id = trip_id
+      where tm.id = expenses.paid_by_member_id
+        and tm.trip_id = expenses.trip_id
     )
   );
 

@@ -165,3 +165,65 @@ describe('Rajasthan trip scenario', () => {
     ])
   })
 })
+
+describe('edge cases and guards', () => {
+  it('guards NaN, Infinity, and unsafe integers in minor units and formatting', () => {
+    expect(toMinorUnits(Number.NaN)).toBe(0)
+    expect(toMinorUnits(Number.POSITIVE_INFINITY)).toBe(0)
+    expect(toMinorUnits(Number.NEGATIVE_INFINITY)).toBe(0)
+    expect(formatCurrency(Number.NaN, 'USD')).toBe('$0.00')
+    expect(formatCurrency(2550, 'USD')).toBe('$25.50')
+  })
+
+  it('guards zero, negative, non-integer, and empty member lists in calculateEqualSplits', () => {
+    expect(calculateEqualSplits(1000, [])).toEqual({})
+    expect(calculateEqualSplits(0, ['A', 'B'])).toEqual({ A: 0, B: 0 })
+    expect(calculateEqualSplits(-500, ['A', 'B'])).toEqual({ A: 0, B: 0 })
+    expect(calculateEqualSplits(Number.NaN, ['A', 'B'])).toEqual({ A: 0, B: 0 })
+    expect(calculateEqualSplits(100, ['B', 'A', 'B'])).toEqual({ A: 50, B: 50 })
+  })
+
+  it('handles invalid dates and exact boundary timestamps in getEligibleMemberIds', () => {
+    const members = [
+      member('A', '2026-02-01T10:00:00.000Z', '2026-02-05T10:00:00.000Z'),
+      member('B', 'invalid-date', null),
+    ]
+    expect(getEligibleMemberIds(members, 'not-a-date', false)).toEqual([])
+    expect(getEligibleMemberIds(members, '2026-02-01T10:00:00.000Z', false)).toEqual(['A'])
+    expect(getEligibleMemberIds(members, '2026-02-05T10:00:00.000Z', false)).toEqual(['A'])
+    expect(getEligibleMemberIds(members, '2026-02-05T10:00:01.000Z', false)).toEqual([])
+  })
+
+  it('validates FinanceSplit arrays and non-integer values in validateExactSplits', () => {
+    expect(validateExactSplits(1000, [split('e1', 'A', 400), split('e1', 'B', 600)])).toEqual({
+      valid: true,
+      remainingMinor: 0,
+    })
+    expect(validateExactSplits(1000, [100.5, 899.5])).toEqual({
+      valid: false,
+      remainingMinor: 1000,
+    })
+  })
+
+  it('supports snake_case balances in simplifyDebts and empty analytics', () => {
+    const transfers = simplifyDebts([
+      { member_id: 'A', display_name: 'Aman', netBalance_minor: 500 },
+      { member_id: 'B', display_name: 'Riya', netBalance_minor: 500 },
+      { member_id: 'C', display_name: 'Karan', netBalance_minor: -1000 },
+      { member_id: 'D', display_name: 'Neha', netBalance_minor: 0 },
+    ])
+    expect(transfers).toEqual([
+      { fromMemberId: 'C', fromName: 'Karan', toMemberId: 'A', toName: 'Aman', amountMinor: 500 },
+      { fromMemberId: 'C', fromName: 'Karan', toMemberId: 'B', toName: 'Riya', amountMinor: 500 },
+    ])
+
+    const emptyAnalytics = computeTripAnalytics([], [], [])
+    expect(emptyAnalytics).toEqual({
+      totalSpendMinor: 0,
+      perPersonAvgMinor: 0,
+      categoryBreakdown: [],
+      dayWiseSpending: [],
+      paidVsConsumed: [],
+    })
+  })
+})

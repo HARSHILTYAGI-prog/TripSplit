@@ -18,14 +18,17 @@ export default function LiveBalancesBar({ members, expenses, splits, currency, c
   const transfers = useMemo(() => simplifyDebts(balances), [balances])
 
   return (
-    <div className={compact ? 'flex gap-2 overflow-x-auto pb-1' : 'grid gap-2 sm:grid-cols-2 lg:grid-cols-3'}>
+    <section
+      aria-label="Live member balances"
+      className={compact ? 'flex gap-2 overflow-x-auto pb-1' : 'grid gap-2 sm:grid-cols-2 lg:grid-cols-3'}
+    >
       {balances.map(balance => {
         const net = balance.netBalanceMinor
         const tone = net > 0
-          ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+          ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
           : net < 0
-            ? 'border-red-200 bg-red-50 text-red-700'
-            : 'border-slate-200 bg-slate-50 text-slate-600'
+            ? 'border-red-200 bg-red-50 text-red-800'
+            : 'border-slate-200 bg-slate-50 text-slate-700'
         const amount = formatCurrency(Math.abs(net), currency)
 
         let relationText = ''
@@ -48,8 +51,13 @@ export default function LiveBalancesBar({ members, expenses, splits, currency, c
         }
 
         return (
-          <div key={balance.memberId} className={`shrink-0 rounded-xl border px-3 py-2 ${tone} ${compact ? 'min-w-[155px] max-w-[220px]' : 'min-w-0'}`}>
-            <p className="truncate text-xs font-bold" title={balance.memberName}>{balance.memberName}</p>
+          <div
+            key={balance.memberId}
+            className={`shrink-0 rounded-xl border px-3 py-2 ${tone} ${compact ? 'min-w-[155px] max-w-[220px]' : 'min-w-0'}`}
+          >
+            <p className="truncate text-xs font-bold" title={balance.memberName}>
+              {balance.memberName}
+            </p>
             <p className="mt-0.5 text-sm font-extrabold">
               {net > 0 ? `+${amount} gets back` : net < 0 ? `-${amount} owes` : 'Settled'}
             </p>
@@ -57,6 +65,6 @@ export default function LiveBalancesBar({ members, expenses, splits, currency, c
           </div>
         )
       })}
-    </div>
+    </section>
   )
 }

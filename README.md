@@ -105,12 +105,16 @@ Balances are paired by repeatedly matching the largest debtor with the largest c
 
 The plan becomes C pays A ₹600, then B pays A ₹400. Pure circular balances that sum to zero require no transfers.
 
-## Verification
+## Testing & Quality
+
+TripSplit enforces strict linting (`oxlint` with React, TypeScript, and `jsx-a11y` rules), strict TypeScript checking, automated Vitest + Testing Library + `axe-core` accessibility tests, and production bundle verification:
 
 ```bash
-npx vitest run
-npm run build
-git status
+npm run lint           # Run oxlint (React, TypeScript, OXC, jsx-a11y)
+npx tsc --noEmit       # Verify TypeScript project references
+npm run test:run       # Run the full Vitest test suite once
+npm run test:coverage  # Run tests with V8 code coverage report
+npm run build          # Typecheck (tsc -b) and build production assets
 ```
 
 ## Screenshots

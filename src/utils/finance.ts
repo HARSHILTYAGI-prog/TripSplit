@@ -116,7 +116,7 @@ export function calculateEqualSplits(amountMinor: number, memberIds: string[]): 
   const n = sortedIds.length
   if (n === 0) return {}
 
-  const safeAmount = Number.isSafeInteger(amountMinor) ? amountMinor : 0
+  const safeAmount = Number.isSafeInteger(amountMinor) && amountMinor > 0 ? amountMinor : 0
   const base = Math.floor(safeAmount / n)
   const remainder = safeAmount % n
   const result: Record<string, number> = {}

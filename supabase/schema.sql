@@ -48,7 +48,7 @@ create table if not exists public.expenses (
   trip_id uuid not null references public.trips(id) on delete cascade,
   paid_by_member_id uuid not null references public.trip_members(id) on delete restrict,
   title text not null,
-  amount_minor integer not null check (amount_minor >= 0),
+  amount_minor integer not null check (amount_minor > 0 and amount_minor <= 1000000000),
   category text not null check (category in ('stay', 'food', 'transport', 'activities', 'shopping', 'other')),
   is_fixed_cost boolean not null default false,
   expense_date timestamptz not null default now(),
@@ -60,7 +60,7 @@ create table if not exists public.expense_splits (
   id uuid primary key default gen_random_uuid(),
   expense_id uuid not null references public.expenses(id) on delete cascade,
   member_id uuid not null references public.trip_members(id) on delete restrict,
-  share_minor integer not null check (share_minor >= 0),
+  share_minor integer not null check (share_minor >= 0 and share_minor <= 1000000000),
   split_type text not null check (split_type in ('equal', 'exact')),
   created_at timestamptz not null default now(),
   unique (expense_id, member_id)
@@ -127,6 +127,10 @@ begin
     raise exception 'Authentication required';
   end if;
 
+  if p_code is null or btrim(p_code) = '' or char_length(btrim(p_code)) > 32 then
+    return;
+  end if;
+
   return query
   select t.*
   from public.trips t
@@ -149,8 +153,12 @@ begin
     raise exception 'Authentication required';
   end if;
 
-  if btrim(p_display_name) = '' then
-    raise exception 'Display name is required';
+  if p_display_name is null or btrim(p_display_name) = '' or char_length(btrim(p_display_name)) > 100 then
+    raise exception 'Display name must be between 1 and 100 characters';
+  end if;
+
+  if p_code is null or btrim(p_code) = '' or char_length(btrim(p_code)) > 32 then
+    raise exception 'Trip code not found';
   end if;
 
   select * into v_trip
@@ -227,10 +235,10 @@ create policy "Trip creators and admins can add members"
   to authenticated
   with check (
     exists (
-      select 1 from public.trips
-      where id = trip_id and created_by = auth.uid()
+      select 1 from public.trips t
+      where t.id = trip_members.trip_id and t.created_by = auth.uid()
     )
-    or public.is_trip_admin(trip_id)
+    or public.is_trip_admin(trip_members.trip_id)
   );
 
 create policy "Trip admins can update members"
@@ -274,26 +282,26 @@ create policy "Trip members can insert expenses"
   on public.expenses for insert
   to authenticated
   with check (
-    public.is_trip_member(trip_id)
+    public.is_trip_member(expenses.trip_id)
     and exists (
       select 1
       from public.trip_members tm
-      where tm.id = paid_by_member_id
-        and tm.trip_id = trip_id
+      where tm.id = expenses.paid_by_member_id
+        and tm.trip_id = expenses.trip_id
     )
   );
 
 create policy "Trip members can update expenses"
   on public.expenses for update
   to authenticated
-  using (public.is_trip_member(trip_id))
+  using (public.is_trip_member(expenses.trip_id))
   with check (
-    public.is_trip_member(trip_id)
+    public.is_trip_member(expenses.trip_id)
     and exists (
       select 1
       from public.trip_members tm
-      where tm.id = paid_by_member_id
-        and tm.trip_id = trip_id
+      where tm.id = expenses.paid_by_member_id
+        and tm.trip_id = expenses.trip_id
     )
   );
 
